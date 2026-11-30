@@ -1,0 +1,133 @@
+# Windows 11 com visual de macOS
+
+Roteiro com ferramentas gratuitas e reversíveis. Testado conceitualmente para Windows 11 (incluindo builds Insider — ver "Cuidados").
+
+> **Máquina corporativa:** confirme com a TI antes. Windhawk e Seelen UI injetam código no Explorer e podem ser bloqueados/alertados pelo antivírus/EDR.
+
+---
+
+## 0. Ponto de restauração
+
+PowerShell **como administrador**:
+
+```powershell
+Checkpoint-Computer -Description "Antes do visual Mac" -RestorePointType MODIFY_SETTINGS
+```
+
+Se der erro, ative a proteção do sistema em *Painel de Controle → Sistema → Proteção do sistema → C: → Configurar → Ativar*.
+
+---
+
+## 1. Instalar as ferramentas
+
+PowerShell comum:
+
+```powershell
+winget install --id Seelen.SeelenUI -e
+winget install --id RamenSoftware.Windhawk -e
+winget install --id QL-Win.QuickLook -e
+winget install --id Flow-Launcher.Flow-Launcher -e
+winget install --id CharlesMilette.TranslucentTB -e
+```
+
+| Ferramenta | Papel |
+|---|---|
+| Seelen UI | Barra superior (menu bar) + dock |
+| Windhawk | Mods da barra de tarefas, Iniciar e janelas |
+| QuickLook | Pré-visualização com **Espaço** no Explorer |
+| Flow Launcher | Busca estilo Spotlight (**Alt+Espaço**) |
+| TranslucentTB | Barra do Windows transparente (opcional) |
+
+---
+
+## 2. Barra superior e dock (Seelen UI)
+
+Abra o Seelen UI (configurações pelo ícone na bandeja):
+
+1. **Toolbar (Fancy Toolbar)** → ativar, posição **Top**.
+2. **Dock (Weg)** → ativar, posição **Bottom**, centralizado. Em **Hide mode** escolha:
+   - **Always** — some sempre e aparece ao levar o mouse à borda de baixo (o "ocultar automaticamente" do Mac);
+   - **On Overlap** — só some quando uma janela encosta nele (o padrão; parece "travado" com a área de trabalho vazia);
+   - **Never** — fixo.
+
+   Por arquivo: `%APPDATA%\com.seelen.seelen-ui\settings.json` → `"@seelen/weg"` → `"hideMode": "Always"` (reinicie o Seelen UI depois).
+3. **Window Manager** → **desativado** (é tiling, não é estilo Mac).
+4. **Taskbar** → *Hide* (ou *Auto-hide*), para sumir com a barra nativa.
+5. **Themes** → escolha um tema claro/translúcido.
+6. **General** → marque iniciar com o Windows.
+
+---
+
+## 3. Ajustes finos (Windhawk)
+
+Windhawk → **Explore**, instale:
+
+- **Taskbar height and icon size** — barra nativa mínima (caso ainda apareça).
+- **Windows 11 Start Menu Styler** — Iniciar mais limpo, parecido com o Launchpad.
+- **Windows 11 Taskbar Styler** — se preferir manter a barra nativa com aparência de dock.
+
+---
+
+## 4. Spotlight (Flow Launcher)
+
+1. Abra o Flow Launcher → atalho padrão **Alt+Espaço**.
+2. *Settings → Theme* → tema claro, centralizado.
+3. *Settings → General* → iniciar com o Windows.
+
+---
+
+## 5. Quick Look (QuickLook)
+
+Deixe iniciando com o Windows (ícone na bandeja → *Run at Startup*). No Explorer: selecione o arquivo e aperte **Espaço**.
+
+---
+
+## 6. Fonte, papel de parede e cores
+
+```powershell
+winget install --id rsms.Inter -e
+```
+
+> Se o ID acima não existir no seu winget, baixe em https://rsms.me/inter/ e instale os `.ttf`.
+
+- Use a **Inter** nas configurações do Seelen UI e do Flow Launcher (não troque a fonte do sistema inteiro — quebra layouts).
+- *Configurações → Personalização → Plano de fundo* → wallpaper do macOS (Sonoma/Sequoia).
+- *Personalização → Cores* → modo claro ou escuro + **Efeitos de transparência: ativado**.
+
+Atalhos para as telas:
+
+```powershell
+start ms-settings:personalization-background
+start ms-settings:colors
+start ms-settings:taskbar
+```
+
+---
+
+## 7. Gestos (notebook)
+
+```powershell
+start ms-settings:devices-touchpad
+```
+
+- 3 dedos para cima → todas as janelas (Mission Control).
+- 4 dedos para os lados → trocar de área de trabalho.
+
+---
+
+## Desfazer
+
+```powershell
+winget uninstall --id Seelen.SeelenUI -e
+winget uninstall --id RamenSoftware.Windhawk -e
+winget uninstall --id QL-Win.QuickLook -e
+winget uninstall --id Flow-Launcher.Flow-Launcher -e
+winget uninstall --id CharlesMilette.TranslucentTB -e
+```
+
+A barra de tarefas nativa volta sozinha. Se algo quebrar após uma atualização: desative os mods no Windhawk ou volte o ponto de restauração (`rstrui.exe`).
+
+## Cuidados
+
+- Em builds **Insider**, ExplorerPatcher/SecureUxTheme quebram com frequência; Windhawk e Seelen UI tendem a ser mais estáveis — por isso este roteiro não usa os dois primeiros.
+- Após atualização grande do Windows, reabra Seelen UI e Windhawk e confira se os mods continuam ativos.
