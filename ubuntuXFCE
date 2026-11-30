@@ -1,0 +1,222 @@
+# Ubuntu XFCE (Xubuntu) com visual de macOS
+
+Roteiro em comandos para Xubuntu 22.04/24.04 (ou Ubuntu com `xubuntu-desktop`). Tudo no usuário atual e reversível — ver "Desfazer" no fim.
+
+Resultado: painel no topo (menu bar), dock embaixo (Plank), tema/ícones/cursor WhiteSur, botões da janela à esquerda, fonte Inter, busca estilo Spotlight (Ulauncher).
+
+---
+
+## 0. Backup da configuração atual do XFCE
+
+```bash
+mkdir -p ~/backup-xfce
+cp -r ~/.config/xfce4 ~/backup-xfce/xfce4-$(date +%F)
+```
+
+---
+
+## 1. Pacotes base
+
+```bash
+sudo apt update
+sudo apt install -y git sassc gtk2-engines-murrine gnome-themes-extra \
+  plank fonts-inter dconf-cli
+```
+
+---
+
+## 2. Tema, ícones, cursor e wallpapers (WhiteSur)
+
+```bash
+mkdir -p ~/src && cd ~/src
+
+# Tema GTK + xfwm4
+git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git
+cd WhiteSur-gtk-theme && ./install.sh && cd ..
+
+# Ícones
+git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git
+cd WhiteSur-icon-theme && ./install.sh && cd ..
+
+# Cursor
+git clone --depth=1 https://github.com/vinceliuice/McMojave-cursors.git
+cd McMojave-cursors && ./install.sh && cd ..
+
+# Wallpapers
+git clone --depth=1 https://github.com/vinceliuice/WhiteSur-wallpapers.git
+cd WhiteSur-wallpapers && ./install-wallpapers.sh && cd ..
+```
+
+Confira os nomes instalados (usados no passo 3):
+
+```bash
+ls ~/.themes /usr/share/themes 2>/dev/null | grep -i whitesur
+ls ~/.local/share/icons ~/.icons 2>/dev/null | grep -iE 'whitesur|mojave'
+```
+
+> Para tema escuro, troque `WhiteSur-Light` por `WhiteSur-Dark` e `WhiteSur` por `WhiteSur-dark` nos comandos abaixo.
+
+---
+
+## 3. Aplicar aparência (xfconf)
+
+```bash
+# Tema GTK, ícones, cursor e fonte
+xfconf-query -c xsettings -p /Net/ThemeName       -s "WhiteSur-Light"
+xfconf-query -c xsettings -p /Net/IconThemeName   -s "WhiteSur"
+xfconf-query -c xsettings -p /Gtk/CursorThemeName -s "McMojave-cursors"
+xfconf-query -c xsettings -p /Gtk/FontName        -s "Inter 10"
+
+# Gerenciador de janelas: tema, botões à esquerda (fechar, minimizar, maximizar), título centralizado
+xfconf-query -c xfwm4 -p /general/theme           -s "WhiteSur-Light"
+xfconf-query -c xfwm4 -p /general/button_layout   -s "CHM|"
+xfconf-query -c xfwm4 -p /general/title_alignment -s "center"
+xfconf-query -c xfwm4 -p /general/title_font      -s "Inter Bold 10"
+
+# Compositor (sombras e transparência)
+xfconf-query -c xfwm4 -p /general/use_compositing -s true
+```
+
+---
+
+## 4. Painel no topo (menu bar)
+
+```bash
+# Painel 1 no topo, ocupando a largura toda, 28 px
+xfconf-query -c xfce4-panel -p /panels/panel-1/position         -s "p=6;x=0;y=0"
+xfconf-query -c xfce4-panel -p /panels/panel-1/length           -n -t uint -s 100
+xfconf-query -c xfce4-panel -p /panels/panel-1/size             -n -t uint -s 28
+xfconf-query -c xfce4-panel -p /panels/panel-1/position-locked  -n -t bool -s true
+
+# Painel 2 (o de baixo, se existir) passa a se esconder sempre — o Plank substitui
+xfconf-query -c xfce4-panel -p /panels/panel-2/autohide-behavior -n -t uint -s 2
+
+xfce4-panel -r
+```
+
+> Se preferir remover o painel 2 de vez: *Configurações → Painel → selecione "Painel 2" → botão "−"*.
+
+### Menu global (opcional — menu do app no painel, como no Mac)
+
+```bash
+sudo apt install -y xfce4-appmenu-plugin appmenu-gtk3-module appmenu-gtk2-module
+xfconf-query -c xsettings -p /Gtk/ShellShowsMenubar -n -t bool -s true
+xfconf-query -c xsettings -p /Gtk/ShellShowsAppmenu -n -t bool -s true
+```
+
+Depois: *clique direito no painel → Painel → Adicionar novos itens → "AppMenu Plugin"* e arraste para a esquerda, logo após o menu de aplicativos. Faça logout/login. Apps Qt/Electron podem não mostrar o menu global.
+
+---
+
+## 5. Dock (Plank)
+
+```bash
+# Iniciar com a sessão
+mkdir -p ~/.config/autostart
+cp /usr/share/applications/plank.desktop ~/.config/autostart/
+
+# Configurar: centralizado embaixo, zoom ao passar o mouse, esconde quando janela cobre
+dconf write /net/launchpad/plank/docks/dock1/position "'bottom'"
+dconf write /net/launchpad/plank/docks/dock1/alignment "'center'"
+dconf write /net/launchpad/plank/docks/dock1/theme "'Transparent'"
+dconf write /net/launchpad/plank/docks/dock1/icon-size 48
+dconf write /net/launchpad/plank/docks/dock1/zoom-enabled true
+dconf write /net/launchpad/plank/docks/dock1/zoom-percent 150
+dconf write /net/launchpad/plank/docks/dock1/hide-mode "'window-dodge'"
+
+plank &
+```
+
+Preferências gráficas do Plank: `plank --preferences` (ou Ctrl+clique direito no dock).
+
+---
+
+## 6. Spotlight (Ulauncher)
+
+```bash
+sudo add-apt-repository -y universe
+sudo add-apt-repository -y ppa:agornostal/ulauncher
+sudo apt update
+sudo apt install -y ulauncher
+ulauncher &
+```
+
+Em *Preferências do Ulauncher*: atalho **Super+Espaço** (ou Ctrl+Espaço), tema claro, "Launch at login".
+
+---
+
+## 7. Papel de parede
+
+```bash
+ls ~/.local/share/backgrounds 2>/dev/null | grep -i whitesur
+```
+
+Aplique em *Configurações → Área de trabalho*, ou por comando (ajuste o monitor com `xfconf-query -c xfce4-desktop -l | grep last-image`):
+
+```bash
+WALL=$(ls ~/.local/share/backgrounds/WhiteSur*/*.jpg 2>/dev/null | head -n1)
+for p in $(xfconf-query -c xfce4-desktop -l | grep last-image); do
+  xfconf-query -c xfce4-desktop -p "$p" -s "$WALL"
+done
+```
+
+---
+
+## 8. Gestos no touchpad (opcional)
+
+```bash
+sudo add-apt-repository -y ppa:touchegg/stable
+sudo apt update
+sudo apt install -y touchegg
+sudo systemctl enable --now touchegg
+```
+
+Configure os gestos (3 dedos para cima = mostrar janelas, 4 dedos para os lados = área de trabalho) com o app **Touché** (`flatpak install flathub com.github.joseexposito.touche`) ou editando `~/.config/touchegg/touchegg.conf`.
+
+---
+
+## 9. Aplicar tudo
+
+```bash
+xfce4-panel -r
+xfwm4 --replace &
+```
+
+Ou simplesmente faça logout/login.
+
+---
+
+## Desfazer
+
+```bash
+# Volta aos padrões do Xubuntu
+xfconf-query -c xsettings -p /Net/ThemeName       -s "Greybird"
+xfconf-query -c xsettings -p /Net/IconThemeName   -s "elementary-xfce-dark"
+xfconf-query -c xsettings -p /Gtk/CursorThemeName -s "DMZ-White"
+xfconf-query -c xsettings -p /Gtk/FontName        -s "Noto Sans 9"
+xfconf-query -c xfwm4 -p /general/theme           -s "Greybird"
+xfconf-query -c xfwm4 -p /general/button_layout   -s "O|HMC"
+xfconf-query -c xfwm4 -p /general/title_alignment -s "center"
+
+# Remove dock e launcher do autostart
+rm -f ~/.config/autostart/plank.desktop
+pkill plank
+
+# Restaurar o painel original do backup (substitua a data)
+xfce4-panel --quit
+pkill xfconfd
+cp -r ~/backup-xfce/xfce4-AAAA-MM-DD/* ~/.config/xfce4/
+xfce4-panel &
+```
+
+Remover pacotes (opcional):
+
+```bash
+sudo apt remove -y plank ulauncher touchegg xfce4-appmenu-plugin
+rm -rf ~/src/WhiteSur-* ~/src/McMojave-cursors
+```
+
+## Cuidados
+
+- Os nomes padrão do Xubuntu no "Desfazer" (Greybird, elementary-xfce-dark, DMZ-White) variam conforme a versão; confira em *Configurações → Aparência*.
+- No Wayland (XFCE 4.20 experimental), Plank e menu global podem não funcionar — use a sessão X11.
